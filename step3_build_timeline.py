@@ -53,7 +53,7 @@ aud = items.get(os.path.basename(master_wav))
 if aud:
     af = round(sf.info(master_wav).duration * fps)
     mp.AppendToTimeline([{ "mediaPoolItem": aud, "startFrame": 0,
-        "endFrame": af-1, "trackIndex": 1, "recordFrame": 0,
+        "endFrame": af, "trackIndex": 1, "recordFrame": 0,        # endFrame is EXCLUSIVE
         "mediaType": 2 }])
     print(f"[step3] master audio placed on A1 ({af} frames)")
 
@@ -70,7 +70,7 @@ for ti, cam in enumerate(cfg["cameras"], start=1):
         cf = clip_frames(item) or frames(0, fps)
         rec = max(0, frames(off_s, fps))          # position on master timeline
         head = max(0, frames(-off_s, fps))        # trim if clip started before master
-        endf = (cf - 1) if cf else 0
+        endf = cf if cf else 0                    # endFrame is EXCLUSIVE (source out-point)
         mp.AppendToTimeline([{ "mediaPoolItem": item, "startFrame": head,
             "endFrame": endf, "trackIndex": ti, "recordFrame": rec,
             "mediaType": 1 }])

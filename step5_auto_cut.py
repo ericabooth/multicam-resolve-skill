@@ -77,7 +77,7 @@ for a, b in shots:
     cands = [c for c in covering if not (avoid_repeat and c["cam"] == last_cam)] or covering
     pick = min(cands, key=lambda c: last_used.get(c["cam"], -1))
     segs.append({"mediaPoolItem": pick["item"], "startFrame": a - pick["start"],
-                 "endFrame": b - 1 - pick["start"], "recordFrame": a,
+                 "endFrame": b - pick["start"], "recordFrame": a,   # endFrame is EXCLUSIVE
                  "trackIndex": 1, "mediaType": 1})
     last_cam = pick["cam"]; last_used[pick["cam"]] = a
     used[pick["cam"]] = used.get(pick["cam"], 0) + 1
@@ -97,7 +97,7 @@ proj.SetCurrentTimeline(tl); tl.SetStartTimecode("00:00:00:00")
 # master audio on A1
 aud = items.get(os.path.basename(master_wav))
 mp.AppendToTimeline([{ "mediaPoolItem": aud, "startFrame": 0,
-    "endFrame": master_frames - 1, "trackIndex": 1, "recordFrame": 0, "mediaType": 2 }])
+    "endFrame": master_frames, "trackIndex": 1, "recordFrame": 0, "mediaType": 2 }])
 # all shots on V1 in one call
 mp.AppendToTimeline(segs)
 
