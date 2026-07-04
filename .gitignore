@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# macOS
+.DS_Store
+
+# Generated build artifacts (work_dir output)
+_resolve_build/
+offsets.json
+*.wav
+*.log
+
+# Exported Resolve projects
+*.drp
+
+# Local user copies of the .example files
+config.toml
+env.sh

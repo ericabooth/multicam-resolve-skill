@@ -1,0 +1,7 @@
+# Python 3.11-3.12 only (NOT 3.14: Resolve's fusionscript.so ABI breaks;
+# 3.11+ is required for the stdlib tomllib used by resolve_lib.py).
+# External prerequisites (not pip-installable): ffmpeg + ffprobe on PATH,
+# and DaVinci Resolve STUDIO (free edition cannot do external scripting).
+numpy>=1.24
+soundfile>=0.12
+librosa>=0.10

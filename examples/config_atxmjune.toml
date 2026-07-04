@@ -1,0 +1,69 @@
+# ============================================================================
+#  Multicam build config  —  ATXMJune
+#  Edit this file to re-target the pipeline at a different shoot.
+# ============================================================================
+
+project_name  = "ATXMJune"
+media_dir     = "/Volumes/Extreme Pro/ATXMJune"
+work_dir      = "/Volumes/Extreme Pro/ATXMJune/_resolve_build"   # processed audio, offsets.json, logs
+
+# ---- Timeline -------------------------------------------------------------
+timeline_name = "ATXMJune_MULTICAM_v1"
+width         = 3840          # UHD
+height        = 2160
+fps           = 29.97         # 30000/1001, drop-frame footage
+drop_frame    = true
+
+# ---- Master audio (the Zoom recorder) -------------------------------------
+master_audio          = "ZOOM0007_LR.WAV"
+# EBU R128 loudness normalisation + gentle bus compression (ffmpeg)
+loudness_target_lufs  = -14.0     # streaming target (-16 for broadcast, -23 for EBU)
+loudness_true_peak    = -1.5      # dBTP ceiling
+loudness_range        = 11.0      # LRA
+comp_threshold_db     = -18.0     # acompressor threshold
+comp_ratio            = 3.0
+comp_attack_ms        = 20
+comp_release_ms       = 250
+
+# ---- Sync analysis --------------------------------------------------------
+analysis_rate     = 2000     # Hz for cross-correlation (0.5 ms precision, ~60x finer than a frame)
+min_confidence    = 8.0      # GCC-PHAT peak-to-sidelobe ratio below which a sync is flagged (real lock >8, noise ~3-4)
+
+# ---- Auto rough-cut (step5) -----------------------------------------------
+[autocut]
+rough_timeline_name = "ATXMJune_ROUGHCUT_v1"
+beats_per_shot      = 16      # cut roughly every N beats (16 ≈ 4 bars in 4/4). Lower = faster cutting.
+min_shot_seconds    = 3.0     # never cut faster than this
+librosa_sr          = 22050   # analysis rate for beat tracking
+avoid_repeat_angle  = true    # don't switch to the same camera twice in a row
+
+# ---- Framing effects (step6) ----------------------------------------------
+[effects]
+target_timeline         = "rough"     # "rough", "multicam", or an explicit timeline name
+mvi_zoom                = 1.10         # scale clips whose source name starts with a prefix below to 110%
+mvi_prefixes            = ["MVI"]      # which source clips count as the DSLR "mvi*" set
+dynamic_zoom_fraction   = 0.20         # flag ~20% of clips for a Dynamic Zoom move
+dynamic_zoom_ease       = "linear"     # linear | in | out | in_out
+dynamic_zoom_flag_color = "Orange"     # clip color applied to the flagged set (so you can select them at once)
+seed                    = 42           # deterministic random subset
+
+# ---- Cameras --------------------------------------------------------------
+# Each [[cameras]] block becomes ONE video track (first block = bottom track V1).
+# Sequentially-numbered clips from the same body go in `clips` in record order;
+# each is synced independently, so the battery-change gap falls out naturally.
+
+[[cameras]]
+name  = "CamA_CanonDSLR"
+clips = ["MVI_4096.MP4", "MVI_4097.MP4"]
+
+[[cameras]]
+name  = "CamB_CanonDSLR"
+clips = ["MVI_7759.MP4", "MVI_7760.MP4"]
+
+[[cameras]]
+name  = "CamC_CanonCinema"
+clips = ["A093C487_260615T9_CANON.MXF"]
+
+[[cameras]]
+name  = "CamD_CanonCinema"
+clips = ["Z_0163C004A260615_140725RK_CANON.MXF"]

@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "Multicam Resolve Build"
+abstract: >-
+  Turn a folder of multi-camera clips plus a separate master audio recording
+  into a synced, audio-mastered, marker-annotated 4K DaVinci Resolve project,
+  plus a beat-synced auto rough cut. Deterministic GCC-PHAT audio-waveform sync
+  via ffmpeg; project assembly via the DaVinci Resolve scripting API.
+type: software
+authors:
+  - family-names: "Booth"
+    given-names: "Eric A."
+    email: "eric.a.booth@gmail.com"
+    affiliation: "Texas 2036"
+license: MIT
+year: 2026
+date-released: "2026-07-04"
+keywords:
+  - DaVinci Resolve
+  - multicam
+  - audio sync
+  - GCC-PHAT
+  - video editing
