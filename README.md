@@ -12,6 +12,8 @@ You shot an event with several cameras and captured clean audio on a separate re
 
 Everything is deterministic and repeatable. Point the pipeline at a different shoot by editing one TOML file.
 
+The repo also includes [`resolve-random-cuts`](resolve-random-cuts/), a standalone helper skill that pre-slices every video track of any Resolve timeline at randomized marks (default 6–12 s apart) into a new `_CUTS` timeline — see [Helper skill: resolve-random-cuts](#helper-skill-resolve-random-cuts).
+
 ---
 
 ## How it works
@@ -308,19 +310,58 @@ The pipeline hands you a *starting point*, not a locked cut. Two natural ways to
 
 **From the rough cut.** `..._ROUGHCUT` is already a sequence of independent, trimmable edits — the footage is pre-cut at every suggested switch. Ripple-trim any shot to taste, or swap an angle by dropping a different camera's clip onto the same slot (all cameras share the same timeline offset, so a replacement lands in sync). Use the markers on the multicam timeline to navigate: they're the map of where each angle lives.
 
+**Pre-slice the whole stack.** If you'd rather cut manually but want every clip already broken into swappable pieces, run the [`resolve-random-cuts`](resolve-random-cuts/) helper (documented below). It razors every video track of the stacked timeline at randomized marks into a new `..._CUTS` timeline, leaving the original untouched.
+
 Refine the color with the one-time grade template described above, then re-run `step4` for the scripted CDL top-up if you want it.
+
+---
+
+## Helper skill: resolve-random-cuts
+
+[`resolve-random-cuts/`](resolve-random-cuts/) is a self-contained companion skill that automates the manual "razor across all tracks every ~10 seconds" pass. It cuts every clip on every video track of a timeline at randomized marks — gap widths drawn uniformly from `[min-gap, max-gap]` seconds (default 6–12) — **without flattening the stack**: each layer keeps its own clips, just pre-broken at the same global cut points, so every piece is a trimmable, swappable edit.
+
+Because the Resolve scripting API (checked through v21) has no razor/split call, the script *rebuilds* instead: it reads each item's placement and source in-point, then re-appends every clip as ranged segments split at the global marks. Output always goes to a **new timeline** named `<source>_CUTS` — the source timeline is never modified, so a bad run costs nothing.
+
+It shares this repo's prerequisites (Resolve **Studio** running, Local scripting enabled, Python 3.11–3.12) but has **no third-party dependencies** — it runs on the standard library alone, so no venv is needed.
+
+```bash
+cd resolve-random-cuts
+
+python random_cuts.py --dry-run              # preview marks on the current timeline
+python random_cuts.py                        # build <current>_CUTS with 6-12s gaps
+python random_cuts.py --timeline "ATXMJune_MULTICAM_v1" --min-gap 4 --max-gap 9 --seed 42
+python random_cuts.py --cut-audio            # razor audio at the same marks too
+```
+
+| Flag | Default | What it does |
+|------|:---:|--------------|
+| `--timeline` | current timeline | Source timeline name. |
+| `--min-gap` / `--max-gap` | `6` / `12` | Bounds (seconds) for the random gap between cuts. |
+| `--min-segment` | `1.0` | Skip a mark on a clip if it would leave a sliver shorter than this. |
+| `--seed` | random | Reproducible cut pattern; the seed used is always printed. |
+| `--suffix` | `_CUTS` | Name suffix for the new timeline. |
+| `--cut-audio` | off | Razor audio tracks at the same marks (default: audio copied whole). |
+| `--dry-run` | off | Print the marks and span without building anything. |
+
+The rebuild carries over track layout, clip positions, source ranges, gaps, enabled state, clip color, inspector properties, and color grades (via `CopyGrades`, Resolve 18.5+). It does **not** carry transitions (not in the API) or titles/generators without a media pool item (skipped with a warning), and retimed clips are appended with a warning since the source-range math assumes 100% speed. See [`resolve-random-cuts/SKILL.md`](resolve-random-cuts/SKILL.md) for the full details and failure modes.
 
 ---
 
 ## Use as a Claude Code skill
 
-This folder *is* a [Claude Code](https://claude.com/claude-code) skill. `SKILL.md` at the repo root is the entry point. To register it:
+This repo ships **two** [Claude Code](https://claude.com/claude-code) skills:
+
+- the main pipeline — `SKILL.md` at the repo root;
+- the [`resolve-random-cuts`](resolve-random-cuts/) helper — its own `SKILL.md` inside that folder.
+
+To register both:
 
 ```bash
 cp -R multicam-resolve-build ~/.claude/skills/multicam-resolve-build/
+cp -R multicam-resolve-build/resolve-random-cuts ~/.claude/skills/resolve-random-cuts/
 ```
 
-Then a prompt like *"build a multicam timeline from this shoot folder"* will trigger it. Because the steps are plain scripts that each take a config path, they also run standalone or from cron for hands-off batch builds.
+Then a prompt like *"build a multicam timeline from this shoot folder"* triggers the pipeline, and *"cut all my camera clips every 6–12 seconds"* triggers the random-cuts helper. Because everything is plain scripts, both also run standalone or from cron for hands-off batch builds.
 
 ---
 
