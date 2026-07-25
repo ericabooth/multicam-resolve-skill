@@ -399,7 +399,7 @@ Its PSR fell below `min_confidence`. Usually the recorder was too quiet during t
 ## Author
 
 **Eric A. Booth**
-Sr. Researcher, Texas 2036
+Sr Researcher, Texas 2036
 [eric.a.booth@gmail.com](mailto:eric.a.booth@gmail.com)
 
 ---
